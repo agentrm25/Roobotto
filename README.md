@@ -31,6 +31,7 @@ uv run roobotto replay features recordings/synthetic/synthetic_anthem/nominal --
 uv run roobotto replay baseline recordings/synthetic/synthetic_anthem/drift --method B1   # score a baseline
 uv run roobotto replay follow recordings/synthetic/synthetic_anthem/skip --reference recordings/synthetic/synthetic_anthem/nominal --propose examples   # the follower
 uv run roobotto benchmark experiments/protocols/synthetic-pilot.yaml   # every method over the corpus: CSV, report, plots
+uv run roobotto annotate import labels.txt --song song.yaml --take song/take --duration 120 --out annotations.json   # import & validate labels (T-09)
 uv run roobotto record session local/sessions/take.yaml --out recordings/take-1   # capture (input only); then `record validate`
 ```
 

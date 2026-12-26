@@ -146,3 +146,18 @@ tolerance. Intervals the validator flags are excluded from analysis and reported
 manifest marked idealized. Follower results are reported on as-captured streams only; a result
 on corrected streams is labeled idealized and needs a separate check against live capture.
 TO-T-07 is the 10-minute bench run that decides whether the rehearsal topology is good enough.
+
+## Annotation import and propagation (T-09)
+
+`roobotto annotate import <labels> --song <song.yaml> --take <song/take> --duration <s> --out <annotations.json>`
+imports Audacity TSV or Sonic Visualiser CSV/TSV label tracks covering every Section 9 ground-truth
+item: section visits, bar lines, beats, intended cue instants, deviation points (with optional
+first-evidence time `evidence_s`), dropouts, sync bursts, and ambiguous intervals. `export` writes
+either format back out. `validate` checks against the song file (`--eval` also requires evaluation
+readiness). `verify --by <name> [--boundary section#visit]` records human verification per
+boundary and sets top-level `verified=true` only when every visit is verified.
+
+`roobotto annotate propagate <reference_take> <target_take> --out <draft.json>` (P1) runs offline
+cosine-DTW on causal chroma frames to warp reference labels onto the target take. Drafts are always
+`draft=true, verified=false`; `verify` refuses them, and `roobotto benchmark` rejects both drafts
+and unverified non-synthetic takes. TO-T-09 is the annotation procedure for real pilot takes.

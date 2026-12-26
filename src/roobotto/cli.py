@@ -14,9 +14,9 @@ from roobotto.config.validate import validate_files
 from roobotto.devices import doctor as doctor_mod
 from roobotto.devices import probe
 from roobotto.engine.dry_run import DryRunError, dry_run
+from roobotto.eval import annotate, synth
 from roobotto.eval import benchmark as benchmark_mod
 from roobotto.eval import replay as replay_mod
-from roobotto.eval import synth
 from roobotto.record import align, capture
 from roobotto.tracker import baselines, follower, propose
 from roobotto.ui import worksheet
@@ -373,6 +373,117 @@ def _benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _annotate_import(args: argparse.Namespace) -> int:
+    from roobotto.config.loader import load_config
+    from roobotto.config.song import Song
+
+    model, issues = load_config(Path(args.song))
+    if issues or not isinstance(model, Song):
+        print(f"error: {args.song} is not a valid song", file=sys.stderr)
+        return 1
+    try:
+        ann = annotate.import_labels(
+            Path(args.labels),
+            model,
+            take=args.take,
+            sample_rate=args.sample_rate,
+            duration_s=args.duration,
+            fmt=args.format,
+            verified_by=args.verified_by,
+            verified_at=args.date,
+            annotation_minutes=args.minutes,
+        )
+        out = annotate.save_annotations(ann, Path(args.out))
+    except (annotate.AnnotationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote {out} ({len(ann.visits)} visits, verified={ann.verified})")
+    return 0
+
+
+def _annotate_export(args: argparse.Namespace) -> int:
+    try:
+        ann = annotate.loads_annotations(Path(args.annotations))
+        text = (
+            annotate.export_audacity(ann)
+            if args.format == "audacity"
+            else annotate.export_sonic_visualiser(ann)
+        )
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            print(f"wrote {args.out}")
+        else:
+            print(text, end="")
+    except (annotate.AnnotationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _annotate_validate(args: argparse.Namespace) -> int:
+    from roobotto.config.loader import load_config
+    from roobotto.config.song import Song
+
+    model, issues = load_config(Path(args.song))
+    if issues or not isinstance(model, Song):
+        print(f"error: {args.song} is not a valid song", file=sys.stderr)
+        return 1
+    try:
+        ann = annotate.loads_annotations(Path(args.annotations))
+        errors = annotate.validate_annotations(ann, model)
+        if args.eval:
+            annotate.check_evaluation_ready(ann)
+    except (annotate.AnnotationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if errors:
+        for err in errors:
+            print(err, file=sys.stderr)
+        return 1
+    print(f"OK: {ann.take} ({len(ann.visits)} visits, verified={ann.verified}, draft={ann.draft})")
+    return 0
+
+
+def _annotate_verify(args: argparse.Namespace) -> int:
+    boundaries: list[tuple[str, int]] | None = None
+    if args.boundary:
+        boundaries = []
+        for spec in args.boundary:
+            sec, sep, vis = spec.partition("#")
+            if not sep or not vis.isdigit():
+                print(f"error: --boundary '{spec}' must be section#visit", file=sys.stderr)
+                return 2
+            boundaries.append((sec, int(vis)))
+    try:
+        path = Path(args.annotations)
+        ann = annotate.loads_annotations(path)
+        updated = annotate.verify_boundaries(
+            ann,
+            verifier=args.by,
+            verified_at=args.date or date.today().isoformat(),
+            boundaries=boundaries,
+        )
+        annotate.save_annotations(updated, path)
+    except (annotate.AnnotationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"verified {path}: all_verified={updated.verified}")
+    return 0
+
+
+def _annotate_propagate(args: argparse.Namespace) -> int:
+    try:
+        draft = annotate.propagate_draft(
+            Path(args.reference), Path(args.target), feed=args.feed, block=args.block
+        )
+        out = annotate.save_annotations(draft, Path(args.out))
+    except (annotate.AnnotationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote draft {out} (draft=True, verified=False; never for evaluation)")
+    return 0
+
+
 def _record_session(args: argparse.Namespace) -> int:
     """Capture from the real devices named in the session file. Input only: nothing is played
     unless the session's burst names an output device, and no MIDI is sent."""
@@ -691,6 +802,55 @@ def build_parser() -> argparse.ArgumentParser:
     bench_cmd.add_argument("protocol", help="protocol YAML (see experiments/protocols/)")
     bench_cmd.add_argument("--out", help="output folder (default: the protocol's `out`)")
     bench_cmd.set_defaults(func=_benchmark)
+
+    ann_cmd = sub.add_parser(
+        "annotate", help="import, validate, verify, export and propagate draft labels (T-09)"
+    )
+    ann_sub = ann_cmd.add_subparsers(dest="annotate_command", required=True)
+    ann_imp = ann_sub.add_parser(
+        "import", help="import Audacity or Sonic Visualiser labels into annotations.json"
+    )
+    ann_imp.add_argument("labels", help="label track file (.txt, .tsv, .csv)")
+    ann_imp.add_argument("--song", required=True, help="song YAML file")
+    ann_imp.add_argument("--take", required=True, help="<song>/<take> id")
+    ann_imp.add_argument("--sample-rate", dest="sample_rate", type=int, default=48_000)
+    ann_imp.add_argument("--duration", type=float, required=True, help="take duration in seconds")
+    ann_imp.add_argument("--format", choices=["auto", "audacity", "sv"], default="auto")
+    ann_imp.add_argument("--verified-by", dest="verified_by", help="mark all visits verified by")
+    ann_imp.add_argument("--date", help="verification date (YYYY-MM-DD)")
+    ann_imp.add_argument("--minutes", type=float, help="human annotation minutes recorded")
+    ann_imp.add_argument("--out", required=True, help="output annotations.json path")
+    ann_imp.set_defaults(func=_annotate_import)
+    ann_exp = ann_sub.add_parser("export", help="export annotations.json as label track text")
+    ann_exp.add_argument("annotations", help="annotations.json path")
+    ann_exp.add_argument("--format", choices=["audacity", "sv"], default="audacity")
+    ann_exp.add_argument("--out", help="output label file (default: stdout)")
+    ann_exp.set_defaults(func=_annotate_export)
+    ann_val = ann_sub.add_parser("validate", help="validate annotations against a song file")
+    ann_val.add_argument("annotations", help="annotations.json path")
+    ann_val.add_argument("--song", required=True, help="song YAML file")
+    ann_val.add_argument("--eval", action="store_true", help="also require evaluation readiness")
+    ann_val.set_defaults(func=_annotate_validate)
+    ann_ver = ann_sub.add_parser("verify", help="record human verification for boundaries")
+    ann_ver.add_argument("annotations", help="annotations.json path")
+    ann_ver.add_argument("--by", required=True, help="verifier name")
+    ann_ver.add_argument("--date", help="verification date (YYYY-MM-DD)")
+    ann_ver.add_argument(
+        "--boundary",
+        action="append",
+        default=[],
+        help="section#visit to verify; repeatable (default: all)",
+    )
+    ann_ver.set_defaults(func=_annotate_verify)
+    ann_prop = ann_sub.add_parser(
+        "propagate", help="offline DTW draft labels (P1; never for evaluation)"
+    )
+    ann_prop.add_argument("reference", help="reference take folder")
+    ann_prop.add_argument("target", help="target take folder")
+    ann_prop.add_argument("--feed", default="chords", help="shared feed for chroma DTW")
+    ann_prop.add_argument("--block", type=int, default=512)
+    ann_prop.add_argument("--out", required=True, help="output draft annotations.json path")
+    ann_prop.set_defaults(func=_annotate_propagate)
 
     record = sub.add_parser("record", help="capture takes and validate their alignment (T-07)")
     record_sub = record.add_subparsers(dest="record_command", required=True)
