@@ -11,8 +11,8 @@ from pathlib import Path
 
 from roobotto.config import schemas
 from roobotto.config.validate import validate_files
+from roobotto.devices import artnet, latency, monitor, probe
 from roobotto.devices import doctor as doctor_mod
-from roobotto.devices import probe
 from roobotto.engine.dry_run import DryRunError, dry_run
 from roobotto.eval import annotate, synth
 from roobotto.eval import benchmark as benchmark_mod
@@ -596,6 +596,188 @@ def _record_correct(args: argparse.Namespace) -> int:
     return 0
 
 
+def _midi_monitor(args: argparse.Namespace) -> int:
+    import time as _time
+
+    from roobotto.config.loader import load_config
+    from roobotto.config.ports import Ports
+    from roobotto.config.rig import Rig
+
+    rig: Rig | None = None
+    port_map: dict[str, str] | None = None
+    if args.rig:
+        model, issues = load_config(Path(args.rig))
+        if issues or not isinstance(model, Rig):
+            print(f"error: {args.rig} is not a valid rig", file=sys.stderr)
+            return 1
+        rig = model
+    if args.ports_file:
+        pmodel, pissues = load_config(Path(args.ports_file))
+        if pissues or not isinstance(pmodel, Ports):
+            print(f"error: {args.ports_file} is not a valid ports file", file=sys.stderr)
+            return 1
+        port_map = {k: v for k, v in pmodel.ports.items() if v is not None}
+
+    try:
+        ports = list(args.port) or monitor.list_input_ports()
+    except Exception as exc:
+        print(f"error: MIDI inputs could not be listed: {exc}", file=sys.stderr)
+        return 1
+    if not ports:
+        print("no MIDI input ports found", file=sys.stderr)
+        return 1
+
+    origin = _time.monotonic_ns()
+    mon = monitor.MidiMonitor(
+        ports,
+        rig=rig,
+        port_map=port_map,
+        log_path=Path(args.log) if args.log else None,
+    )
+    mon.subscribe(lambda ev: print(monitor.format_event(ev, origin), flush=True))
+    try:
+        mon.start()
+    except Exception as exc:
+        print(f"error: midi-monitor could not start: {exc}", file=sys.stderr)
+        return 1
+    print(f"listening (no outputs opened) on: {', '.join(ports)}")
+    try:
+        if args.duration > 0:
+            _time.sleep(args.duration)
+        else:
+            print("press Ctrl-C to stop")
+            while True:
+                _time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        mon.stop()
+    return 0
+
+
+def _artnet_observe(args: argparse.Namespace) -> int:
+    import time as _time
+
+    origin = _time.monotonic_ns()
+    obs = artnet.ArtNetObserver(host=args.host, port=args.port, universe=args.universe)
+    obs.subscribe(
+        lambda ch: print(
+            f"{(ch.t_ns - origin) / 1e9:10.4f} s  U{ch.universe} seq={ch.sequence} "
+            f"changed={list(ch.changed_channels)[:16]} digest={ch.digest}",
+            flush=True,
+        )
+    )
+    try:
+        obs.start()
+    except OSError as exc:
+        print(
+            f"error: Art-Net observer could not bind {args.host}:{args.port}: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"observing Art-Net (passive only) on {args.host}:{obs.bound_port}")
+    try:
+        if args.duration > 0:
+            _time.sleep(args.duration)
+        else:
+            print("press Ctrl-C to stop")
+            while True:
+                _time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        obs.stop()
+    return 0
+
+
+def _measure_latency(args: argparse.Namespace) -> int:
+    from roobotto.adapters.midi_ports import MidoBackend
+    from roobotto.config.loader import load_config
+    from roobotto.config.ports import Ports
+    from roobotto.config.rig import Rig
+
+    model, issues = load_config(Path(args.rig))
+    if issues or not isinstance(model, Rig):
+        print(f"error: {args.rig} is not a valid rig", file=sys.stderr)
+        return 1
+
+    # Always enforce I-1, ownership, I-13 and I-15 before opening any port or detector.
+    try:
+        latency.validate_latency_target(
+            model, args.command_ref, args.value, interval_ms=args.interval_ms
+        )
+    except latency.LatencyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    obs: artnet.ArtNetObserver | None = None
+    backend: MidoBackend | None = None
+    try:
+        if args.mock:
+            detector: latency.LatencyDetector = latency.FakeDetector([10.0] * args.count)
+        elif args.detector == "artnet":
+            obs = artnet.ArtNetObserver(
+                host=args.artnet_host, port=args.artnet_port, universe=args.universe
+            )
+            obs.start()
+            detector = latency.ArtNetDetector(obs, universe=args.universe)
+        else:
+            print(
+                "error: live audio-sensor detector requires a session wrapper; "
+                "use --detector artnet or --mock",
+                file=sys.stderr,
+            )
+            return 2
+
+        if not args.mock:
+            if not args.arm:
+                print(
+                    "error: outputs are not armed; pass --arm to send to hardware (I-2)",
+                    file=sys.stderr,
+                )
+                return 1
+            if not args.ports_file:
+                print("error: physical send requires --ports <local/ports.yaml>", file=sys.stderr)
+                return 1
+            pmodel, pissues = load_config(Path(args.ports_file))
+            if pissues or not isinstance(pmodel, Ports):
+                print(f"error: {args.ports_file} is not a valid ports file", file=sys.stderr)
+                return 1
+            port_map = {k: v for k, v in pmodel.ports.items() if v is not None}
+            backend = MidoBackend(port_map)
+
+        report = latency.measure_latency(
+            model,
+            args.command_ref,
+            args.value,
+            count=args.count,
+            interval_ms=args.interval_ms,
+            backend=backend,
+            detector=detector,
+            reference_method=args.reference,
+            calibration_error_ms=args.calibration_error_ms,
+            fixture_response_ms=args.fixture_response_ms,
+            armed=args.arm,
+            mock=args.mock,
+            alternate_value=args.alternate,
+            timeout_ms=args.timeout_ms,
+        )
+    except (latency.LatencyError, OSError, KeyError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if backend is not None:
+            backend.close()
+        if obs is not None:
+            obs.stop()
+
+    if args.out:
+        Path(args.out).write_text(json.dumps(report.as_dict(), indent=1) + "\n", encoding="utf-8")
+    for line in report.render():
+        print(line)
+    return 0
+
+
 def _ui(args: argparse.Namespace) -> int:
     server = make_server(
         doc=Path(args.doc),
@@ -891,6 +1073,55 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_paths(ui)
     ui.set_defaults(func=_ui)
+
+    mon_cmd = sub.add_parser(
+        "midi-monitor", help="listen-only MIDI input monitor with path labels (T-06)"
+    )
+    mon_cmd.add_argument("--port", action="append", default=[], help="input port name; repeatable")
+    mon_cmd.add_argument("--rig", help="rig YAML for source/authoritative path labels")
+    mon_cmd.add_argument(
+        "--ports", dest="ports_file", help="ports YAML mapping rig ids to OS names"
+    )
+    mon_cmd.add_argument("--log", help="append JSONL events here")
+    mon_cmd.add_argument("--duration", type=float, default=0.0, help="seconds to listen (0=Ctrl-C)")
+    mon_cmd.set_defaults(func=_midi_monitor)
+
+    art_cmd = sub.add_parser("artnet-observe", help="passive Art-Net UDP 6454 observer (T-06 P1)")
+    art_cmd.add_argument("--host", default="0.0.0.0")
+    art_cmd.add_argument("--port", type=int, default=artnet.DEFAULT_PORT)
+    art_cmd.add_argument("--universe", type=int, help="filter to one universe")
+    art_cmd.add_argument("--duration", type=float, default=0.0, help="seconds to listen (0=Ctrl-C)")
+    art_cmd.set_defaults(func=_artnet_observe)
+
+    lat_cmd = sub.add_parser(
+        "measure-latency",
+        help="measure latency for bench_verified commands only (T-06; requires --arm or --mock)",
+    )
+    lat_cmd.add_argument("--rig", required=True, help="rig YAML file")
+    lat_cmd.add_argument("--command", dest="command_ref", required=True, help="device.command")
+    lat_cmd.add_argument("--value", required=True, help="cue value to measure")
+    lat_cmd.add_argument("--alternate", help="optional alternating value sent between trials")
+    lat_cmd.add_argument("--count", type=int, default=100)
+    lat_cmd.add_argument("--interval-ms", dest="interval_ms", type=float, default=250.0)
+    lat_cmd.add_argument("--timeout-ms", dest="timeout_ms", type=float, default=500.0)
+    lat_cmd.add_argument("--ports", dest="ports_file", help="local/ports.yaml for physical sends")
+    lat_cmd.add_argument("--detector", choices=["artnet", "audio"], default="artnet")
+    lat_cmd.add_argument("--artnet-host", dest="artnet_host", default="0.0.0.0")
+    lat_cmd.add_argument("--artnet-port", dest="artnet_port", type=int, default=artnet.DEFAULT_PORT)
+    lat_cmd.add_argument("--universe", type=int, help="Art-Net universe to observe")
+    lat_cmd.add_argument("--reference", required=True, help="timing reference method description")
+    lat_cmd.add_argument(
+        "--calibration-error-ms", dest="calibration_error_ms", type=float, required=True
+    )
+    lat_cmd.add_argument("--fixture-response-ms", dest="fixture_response_ms", type=float)
+    lat_cmd.add_argument(
+        "--arm", action="store_true", help="explicitly arm physical sends for this run"
+    )
+    lat_cmd.add_argument(
+        "--mock", action="store_true", help="use mock adapter (still requires bench_verified)"
+    )
+    lat_cmd.add_argument("--out", help="write JSON report here")
+    lat_cmd.set_defaults(func=_measure_latency)
     return parser
 
 

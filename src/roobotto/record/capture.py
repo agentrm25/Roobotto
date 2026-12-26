@@ -322,9 +322,14 @@ class MidiInputLogger:
             self._handle = None
 
 
-def _open_mido_input(name: str, callback: Callable[[Any], None]) -> Any:
+def open_mido_input(name: str, callback: Callable[[Any], None]) -> Any:
+    """Open a MIDI input port (listen only). Never opens an output."""
     mido: Any = importlib.import_module("mido")
     return mido.open_input(name, callback=callback)
+
+
+def _open_mido_input(name: str, callback: Callable[[Any], None]) -> Any:
+    return open_mido_input(name, callback)
 
 
 def midi_input_names() -> list[str]:

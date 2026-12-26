@@ -33,6 +33,7 @@ Revise in place and bump the revision number; don't create copies.
 | [TO-T-06](TO-T-06-doctor-and-devices.md) | First run of `doctor` and `devices list` on the Mac | T-06 (P0 bench check); prepares R-2, H-6, M-1 | 1 | ready |
 | [TO-T-07](TO-T-07-capture-marker-test.md) | 10-minute capture validation with a shared marker signal | T-07 done-when 1 and 3; day-14 item 4 | 1 | ready |
 | [TO-T-09](TO-T-09-pilot-annotation.md) | Pilot take annotation and human boundary verification | T-09 done-when; day-14 item 5 | 1 | ready |
+| [TO-M-2](TO-M-2-mvp-latency.md) | MVP scene-change latency measurement (n ≥ 100) | T-06, M-2; day-14 item 7 | 1 | ready |
 
 Status values: `draft` · `ready` · `executed` · `superseded`.
 
