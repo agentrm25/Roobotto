@@ -26,7 +26,7 @@ from pydantic import Field, ValidationError
 from roobotto.config.common import Id, Model, PosInt, Text
 from roobotto.config.loader import issues_from_validation_error, load_config
 from roobotto.config.song import Song
-from roobotto.eval import synth
+from roobotto.eval import annotate, synth
 from roobotto.eval.score import Score
 from roobotto.tracker import baselines, follower
 
@@ -217,6 +217,13 @@ def run_benchmark(
     for folder in folders:
         song_id, variation = folder.parent.name, folder.name
         take_name = f"{song_id}/{variation}"
+        ann_path = folder / "annotations.json"
+        if ann_path.is_file():
+            ann = annotate.loads_annotations(ann_path)
+            try:
+                annotate.check_evaluation_ready(ann)
+            except annotate.AnnotationError as exc:
+                raise BenchmarkError(str(exc)) from exc
         manifest_hash = _manifest_hash(folder)
         reference_folder = folder.parent / protocol.reference
         for method in protocol.methods:

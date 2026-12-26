@@ -1,5 +1,31 @@
 {
   "$defs": {
+    "AmbiguousInterval": {
+      "additionalProperties": false,
+      "description": "An interval where boundaries or labels are genuinely ambiguous (plan Section 9).",
+      "properties": {
+        "end_s": {
+          "title": "End S",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "start_s": {
+          "title": "Start S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_s",
+        "end_s"
+      ],
+      "title": "AmbiguousInterval",
+      "type": "object"
+    },
     "Bar": {
       "additionalProperties": false,
       "properties": {
@@ -125,6 +151,18 @@
           "minLength": 1,
           "title": "Detail",
           "type": "string"
+        },
+        "evidence_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence S"
         },
         "kind": {
           "enum": [
@@ -282,6 +320,37 @@
           "title": "Start S",
           "type": "number"
         },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified At"
+        },
+        "verified_by": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified By"
+        },
         "visit": {
           "minimum": 1,
           "title": "Visit",
@@ -301,6 +370,25 @@
   },
   "additionalProperties": false,
   "properties": {
+    "ambiguous": {
+      "items": {
+        "$ref": "#/$defs/AmbiguousInterval"
+      },
+      "title": "Ambiguous",
+      "type": "array"
+    },
+    "annotation_minutes": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Annotation Minutes"
+    },
     "bars": {
       "items": {
         "$ref": "#/$defs/Bar"
@@ -340,6 +428,11 @@
       ],
       "default": null,
       "title": "Diverges At S"
+    },
+    "draft": {
+      "default": false,
+      "title": "Draft",
+      "type": "boolean"
     },
     "dropouts": {
       "items": {
