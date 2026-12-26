@@ -49,6 +49,15 @@ adapter. There is no override (I-1, I-2, ADR-009).
 - `roobotto doctor` and `roobotto devices list` (T-06) read port and device names only. They
   open no MIDI port and no audio stream (checked by `tests/unit/test_devices.py`), and doctor
   reports "ready" for a mock profile without that meaning anything reaches hardware.
+- `roobotto midi-monitor` (T-06) opens only MIDI input ports (listen-only), decodes channels
+  exclusively through `adapters/midi_wire.py` (I-10), and never opens an output port.
+- `roobotto artnet-observe` (T-06 P1) binds UDP 6454 for passive `recvfrom` only and never
+  transmits packets.
+- `roobotto measure-latency` (T-06) enforces `validate_latency_target` before any send even in
+  `--mock` mode: the command must belong to a Roobotto-owned device, be `bench_verified` with a
+  `captures/` bench log, pass the I-13 recipient check, and respect `min_interval_ms` (I-15).
+  Physical sends additionally require `rig.profile == "physical"`, explicit `--arm` (I-2), and
+  `--ports local/ports.yaml`. Wire bytes come strictly from `midi_wire.encode` (I-10).
 - The feature extractors and the replay harness (T-10) produce evidence only. Nothing in
   `roobotto.features` or `roobotto.eval` schedules or fires anything (AGENTS.md rule 3); their
   outputs reach the engine only through the tracker's `MusicalState`, which the decision gate

@@ -26,6 +26,9 @@ uv run roobotto ui                       # the local workbench in your browser (
 uv run roobotto bench list               # the same bench worksheet, on the command line
 uv run roobotto doctor                   # is this machine and config ready? each failure names a fix
 uv run roobotto devices list             # MIDI ports and audio devices this machine sees; opens nothing
+uv run roobotto midi-monitor             # listen-only MIDI input monitor with path labels (T-06)
+uv run roobotto artnet-observe           # passive Art-Net UDP 6454 observer (T-06 P1)
+uv run roobotto measure-latency --rig local/rig.yaml --command mvp.scene --value chorus --reference artnet --calibration-error-ms 0.5 --mock   # bench_verified only (T-06)
 uv run roobotto synth render examples/songs/*.yaml --out recordings/synthetic   # synthetic takes + exact annotations
 uv run roobotto replay features recordings/synthetic/synthetic_anthem/nominal --beats oracle   # causal features, block by block
 uv run roobotto replay baseline recordings/synthetic/synthetic_anthem/drift --method B1   # score a baseline

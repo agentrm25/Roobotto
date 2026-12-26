@@ -760,7 +760,8 @@ Real output requires explicit configuration *and* arming, not just leaving off `
 
 - `roobotto doctor`
 - `roobotto devices list` and `roobotto devices ports-template <rig>` (writes the `local/ports.yaml` skeleton)
-- `roobotto midi-monitor`
+- `roobotto midi-monitor` (listen-only input monitor with rig path labels; T-06)
+- `roobotto artnet-observe` (passive UDP 6454 ArtDmx observer; T-06 P1)
 - `roobotto validate-config`
 - `roobotto schemas export`
 - `roobotto record session <session.yaml> --out <take>`, `record validate <take>`, `record correct <take>` (capture, marker alignment, idealized copies; T-07)
@@ -770,7 +771,7 @@ Real output requires explicit configuration *and* arming, not just leaving off `
 - `roobotto replay baseline <take> --method B0|B1` (score a baseline against the take's annotations, T-11)
 - `roobotto replay follow <take> --reference <take>... [--propose <config>]` (the bar-grid follower, scored; proposals through the real engine in the mock profile, T-12)
 - `roobotto benchmark <protocol.yaml>` (methods x feed subsets x fault injections over the corpus; CSV, Markdown report, SVG plots; T-13)
-- `roobotto measure-latency`
+- `roobotto measure-latency` (`bench_verified` commands only, I-13/I-15 checked, explicit `--arm` or `--mock`; T-06)
 - `roobotto run --dry-run [--replay <take> --milestone N --log <jsonl>]` (walkthrough, trace replay, or the follower driving the engine on a take; mock adapter only, T-14)
 - `roobotto ui` (the local web workbench, ADR-018; every screen calls the same functions as the commands above)
 - `roobotto bench list | show | record` (the CLI twin of the workbench's bench-worksheet screen)
