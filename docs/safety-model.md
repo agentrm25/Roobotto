@@ -44,8 +44,12 @@ adapter. There is no override (I-1, I-2, ADR-009).
   refused, so no code path reaches hardware yet.
 - The workbench (`roobotto ui`, ADR-018) is not on this path. Its bench-worksheet screen writes
   `status` and `evidence` into the rig file the way a hand edit would, re-validating the rig
-  first, and refuses `bench_verified` without a bench log under `captures/`. It imports no
-  adapter and sends nothing (checked by `tests/unit/test_worksheet.py`).
+  first, and refuses `bench_verified` without a bench log under `captures/`. Its Monitor tab is
+  listen-only (`MidiMonitor`). Its Recorder tab wraps `record.capture.Session` and
+  `record.align.validate`. Its Run & HUD tab runs dry-run/mock only, sends operator actions
+  exclusively through `Runner.operator` (`OperatorIn`, ADR-011), and never persists arming
+  (I-2). Nothing in `roobotto.ui` imports `adapters.midi` or `adapters.midi_ports` (checked by
+  `tests/unit/test_ui_server.py` and `tests/unit/test_worksheet.py`).
 - `roobotto doctor` and `roobotto devices list` (T-06) read port and device names only. They
   open no MIDI port and no audio stream (checked by `tests/unit/test_devices.py`), and doctor
   reports "ready" for a mock profile without that meaning anything reaches hardware.

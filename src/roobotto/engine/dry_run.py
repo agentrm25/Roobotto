@@ -110,6 +110,11 @@ def _describe(record: dict[str, Any], origin: int) -> str | None:
     return None
 
 
+def describe_record(record: dict[str, Any], origin: int) -> str | None:
+    """Public helper so the workbench HUD renders the exact same lines as ``run --dry-run``."""
+    return _describe(record, origin)
+
+
 def dry_run(
     paths: Sequence[Path],
     *,

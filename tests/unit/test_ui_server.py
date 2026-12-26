@@ -305,3 +305,147 @@ def test_cli_bench_commands(paths: tuple[Path, Path], capsys: pytest.CaptureFixt
         == 1
     )
     assert "--record" in capsys.readouterr().err
+
+
+def test_ui_never_imports_midi_adapters() -> None:
+    ui_dir = ROOT / "src" / "roobotto" / "ui"
+    for path in ui_dir.glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "adapters.midi" not in text, path.name
+        assert "midi_ports" not in text, path.name
+
+
+def test_monitor_recorder_and_hud_endpoints(tmp_path: Path) -> None:
+    from roobotto.adapters.midi_wire import encode
+    from roobotto.record.capture import FakeSource
+
+    doc, rig = tmp_path / "hv.md", tmp_path / "rig.yaml"
+    shutil.copy(DOC, doc)
+    shutil.copy(RIG, rig)
+
+    opened_ports: dict[str, Any] = {}
+
+    class _FakeIn:
+        def __init__(self, cb: Any) -> None:
+            self.cb = cb
+
+        def close(self) -> None:
+            return None
+
+    def fake_opener(name: str, cb: Any) -> _FakeIn:
+        port = _FakeIn(cb)
+        opened_ports[name] = port
+        return port
+
+    def source_factory(config: Any) -> list[Any]:
+        return [
+            FakeSource(
+                d.id,
+                max(d.channels) + 1,
+                config.sample_rate,
+                config.block,
+                blocks=4,
+                overflow_blocks=frozenset({1}),
+            )
+            for d in config.devices
+        ]
+
+    srv = make_server(
+        doc=doc,
+        rig=rig,
+        port=0,
+        config_paths=[ROOT / "examples"],
+        cwd=tmp_path,
+        monitor_opener=fake_opener,
+        recorder_source_factory=source_factory,
+    )
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        # Foreign host blocked on every new route.
+        assert _request(srv, "GET", "/api/monitor/status", host="evil.example")[0] == 403
+        assert _request(srv, "GET", "/api/record/status", host="evil.example")[0] == 403
+        assert _request(srv, "GET", "/api/hud/state", host="evil.example")[0] == 403
+
+        # Monitor start -> event -> SSE -> stop.
+        st, _ = _request(srv, "POST", "/api/monitor/start", {"ports": ["FakeIn"]})
+        assert st == 200
+
+        class _Msg:
+            def bytes(self) -> list[int]:
+                return list(encode("control_change", 1, 69, 3))
+
+            def __str__(self) -> str:
+                return "cc69=3"
+
+        opened_ports["FakeIn"].cb(_Msg())
+        st, sse = _request(srv, "GET", "/api/monitor/events?once=1")
+        assert st == 200 and isinstance(sse, bytes) and b"control_change" in sse
+        st, mon_st = _request(srv, "POST", "/api/monitor/stop", {})
+        assert st == 200 and mon_st["running"] is False
+
+        # Recorder start -> stop (with overflow flag) -> manifest.
+        session_yaml = tmp_path / "session.yaml"
+        session_yaml.write_text(
+            "\n".join(
+                [
+                    "kind: session",
+                    "schema_version: 0",
+                    "id: ui_rec",
+                    "song: synthetic_anthem",
+                    "take_type: bench",
+                    "sample_rate: 8000",
+                    "block: 256",
+                    "consent: none",
+                    "midi_ports: []",
+                    "devices:",
+                    "  - id: dev1",
+                    "    name: Fake Device",
+                    "    channels: { 0: drums }",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        out_dir = tmp_path / "take"
+        st, _ = _request(
+            srv, "POST", "/api/record/start", {"session": str(session_yaml), "out": str(out_dir)}
+        )
+        assert st == 200
+        import time
+
+        time.sleep(0.1)
+        st, rec_st = _request(srv, "POST", "/api/record/stop", {})
+        assert st == 200
+        assert rec_st["manifest"]["song"] == "synthetic_anthem"
+        assert rec_st["overflow_blocks"] >= 1
+
+        # HUD operator actions go through OperatorIn and arm never persists across a new server.
+        st, hud = _request(srv, "POST", "/api/hud/operator", {"action": "arm"})
+        assert st == 200 and hud["armed"] is True
+        st, hud = _request(srv, "POST", "/api/hud/operator", {"action": "disarm"})
+        assert st == 200 and hud["armed"] is False
+        # confirm_preset_b is refused while not stopped (engine rule I-18).
+        st, hud = _request(srv, "POST", "/api/hud/operator", {"action": "confirm_preset_b"})
+        assert st == 200 and hud["preset_b_confirmed"] is False
+        # Trigger STOP via the rig's stop switch on the runner, then confirm + resume.
+        assert srv.hud._runner is not None  # pyright: ignore[reportPrivateUsage]
+        srv.hud._runner.midi("mock_in_switches", "note_on", 16, 62, 127)  # pyright: ignore[reportPrivateUsage]
+        st, hud = _request(srv, "GET", "/api/hud/state")
+        assert st == 200 and hud["stopped"] is True
+        st, hud = _request(srv, "POST", "/api/hud/operator", {"action": "confirm_preset_b"})
+        assert st == 200 and hud["preset_b_confirmed"] is True
+        st, hud = _request(srv, "POST", "/api/hud/operator", {"action": "resume"})
+        assert st == 200 and hud["stopped"] is False and hud["awaiting_go"] is True
+        st, _ = _request(srv, "POST", "/api/hud/operator", {"action": "bogus"})
+        assert st == 400
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        thread.join(timeout=5)
+
+    # A fresh Workbench always starts unarmed (I-2).
+    srv2 = make_server(doc=doc, rig=rig, port=0, config_paths=[ROOT / "examples"], cwd=tmp_path)
+    try:
+        assert srv2.hud.state()["armed"] is False
+    finally:
+        srv2.server_close()

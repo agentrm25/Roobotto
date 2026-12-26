@@ -38,6 +38,13 @@ uv run roobotto annotate import labels.txt --song song.yaml --take song/take --d
 uv run roobotto record session local/sessions/take.yaml --out recordings/take-1   # capture (input only); then `record validate`
 ```
 
+| Workbench screen | CLI equivalent |
+|---|---|
+| Bench worksheet | `roobotto bench list \| show \| record` |
+| Doctor & devices + Live MIDI monitor | `roobotto doctor`, `roobotto devices list`, `roobotto midi-monitor` |
+| Recorder | `roobotto record session`, `roobotto record validate` |
+| Run & HUD | `roobotto run --dry-run [--replay <take>]` |
+
 The stack is Python 3.12 with uv (ADR-002). The code is licensed Apache-2.0 (ADR-001).
 
 ## Planning
