@@ -386,6 +386,7 @@ class Session:
         self._worker: threading.Thread | None = None
         self._writer: _Writer | None = None
         self.overflow_blocks = 0
+        self.latest_peaks: dict[str, list[float]] = {}
         self.bursts: list[dict[str, Any]] = []
         self.started_ns: int | None = None
         self.stopped_ns: int | None = None
@@ -474,10 +475,13 @@ class Session:
                 writer.thread_ids.add(threading.get_ident())
                 if block.overflow or block.underflow:
                     self.overflow_blocks += 1
-                for channel, stream in specs[device].channels.items():
+                peaks: list[float] = []
+                for channel, stream in sorted(specs[device].channels.items()):
                     column = block.samples[:, channel] if block.samples.ndim == 2 else block.samples
                     writer.files[stream].write(column)
                     writer.frames[stream] += block.frames
+                    peaks.append(round(float(np.max(np.abs(column))), 4) if len(column) else 0.0)
+                self.latest_peaks[device] = peaks
                 writer.meta.write(
                     canonical_json(
                         {

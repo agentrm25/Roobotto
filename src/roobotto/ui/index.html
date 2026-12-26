@@ -18,7 +18,7 @@
   header small { color:var(--muted); }
   main { display:grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 56px); }
   main[hidden] { display:none; }
-  .tabs { display:flex; gap:6px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
   nav { border-right:1px solid var(--line); padding:12px; overflow:auto; }
   nav h2, section h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:12px 0 6px; }
   nav button { display:block; width:100%; text-align:left; padding:8px 10px; margin:2px 0; border:1px solid transparent; border-radius:6px; background:none; color:var(--fg); font:inherit; cursor:pointer; }
@@ -26,33 +26,45 @@
   nav button.active { background:var(--card); border-color:var(--line); }
   nav button .id { display:inline-block; width:40px; font-weight:600; }
   nav .done { color:var(--ok); float:right; }
-  section { padding:20px 28px; max-width: 900px; }
+  section { padding:20px 28px; max-width: 960px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin:12px 0; }
   .card h3 { margin:0 0 6px; font-size:16px; }
   .card p { margin:6px 0; }
   label { display:block; margin:10px 0 4px; font-weight:600; }
-  input[type=text], input[type=date], select, textarea { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; }
+  label.inline { display:inline-flex; align-items:center; gap:6px; font-weight:500; margin:0 12px 0 0; }
+  input[type=text], input[type=number], input[type=date], select, textarea { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; }
   textarea { min-height:70px; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .stat { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+  .stat .k { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; }
+  .stat .v { font-size:18px; font-weight:700; }
   .status { font-size:12px; padding:2px 7px; border-radius:10px; border:1px solid var(--line); }
   .status.unknown { color:var(--muted); } .status.documented { color:var(--warn); } .status.bench_verified { color:var(--ok); }
   .values { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
   .values .row { grid-template-columns: 1.2fr 1.4fr 1fr 1fr; align-items:end; }
-  button.primary { margin-top:14px; padding:9px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.primary, button.secondary, button.danger { margin-top:10px; padding:8px 14px; border:0; border-radius:6px; font:inherit; font-weight:600; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; }
+  button.secondary { background:var(--bg); color:var(--fg); border:1px solid var(--line); }
+  button.danger { background:var(--bad); color:#fff; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   #msg { margin-top:12px; white-space:pre-wrap; }
-  #msg.ok { color:var(--ok); } #msg.bad { color:var(--bad); }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
   .note { color:var(--muted); font-size:13px; }
+  .banner-warn { border:1px solid var(--warn); background:var(--bg); color:var(--warn); padding:8px 12px; border-radius:6px; font-weight:600; margin:8px 0; }
   .tabs button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--fg); font:inherit; cursor:pointer; }
   .tabs button.active { background:var(--card); font-weight:600; }
   .check { display:grid; grid-template-columns:64px 1fr; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
   .check:first-of-type { border-top:0; }
   .check .st { font-weight:700; font-size:12px; text-transform:uppercase; padding-top:3px; }
   .st.ok { color:var(--ok); } .st.warn { color:var(--warn); } .st.fail { color:var(--bad); } .st.skip { color:var(--muted); }
-  .check pre, .pre { margin:4px 0 0; white-space:pre-wrap; font-size:13px; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; }
+  .check pre, .pre { margin:4px 0 0; white-space:pre-wrap; font-size:12px; font-family:ui-monospace, monospace; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; max-height:280px; overflow:auto; }
   .check .fix { margin-top:4px; }
+  .meter { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:3px; }
+  .meter > span { display:block; height:100%; background:var(--ok); }
   table { border-collapse:collapse; width:100%; font-size:14px; }
   td, th { text-align:left; padding:4px 8px; border-top:1px solid var(--line); } th { color:var(--muted); font-weight:600; }
-  @media (max-width: 760px) { main { grid-template-columns:1fr; } nav { border-right:0; border-bottom:1px solid var(--line); } section { padding:16px; } }
+  @media (max-width: 760px) { main { grid-template-columns:1fr; } nav { border-right:0; border-bottom:1px solid var(--line); } section { padding:16px; } .row4 { grid-template-columns:1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -61,18 +73,31 @@
   <nav class="tabs">
     <button type="button" data-tab="bench" class="active">Bench worksheet</button>
     <button type="button" data-tab="doctor">Doctor &amp; devices</button>
+    <button type="button" data-tab="recorder">Recorder</button>
+    <button type="button" data-tab="hud">Run &amp; HUD</button>
   </nav>
-  <small>This page guides, checks and records; it never sends MIDI.</small>
+  <small>Localhost only (127.0.0.1). Dry-run &amp; input tools only; never sends MIDI to hardware.</small>
 </header>
+
 <main id="tab-doctor" hidden>
   <nav>
     <h2>Setup checks</h2>
     <div id="checks-nav" class="note"></div>
-    <p class="note">CLI twins: <code>roobotto doctor</code>, <code>roobotto devices list</code>.</p>
+    <p class="note">CLI twins: <code>roobotto doctor</code>, <code>roobotto devices list</code>, <code>roobotto midi-monitor</code>.</p>
   </nav>
   <section>
     <div id="doctor" class="card"><p class="note">Loading…</p></div>
     <div id="devices" class="card"><p class="note">Loading…</p></div>
+    <div class="card">
+      <h3>Live MIDI monitor (listen only)</h3>
+      <p class="note">Opens input ports only; never opens outputs. CLI twin: <code>roobotto midi-monitor</code>.</p>
+      <div class="btnrow">
+        <button class="primary" type="button" id="mon-start">Start monitor</button>
+        <button class="secondary" type="button" id="mon-stop">Stop monitor</button>
+        <span id="mon-status" class="note">Stopped</span>
+      </div>
+      <pre id="mon-log" class="pre">(no events yet)</pre>
+    </div>
     <div class="card">
       <h3>Ports file for this machine</h3>
       <p class="note">Save this as <code>local/ports.yaml</code>, then replace each <code>null</code> for a physical port with the exact name from the lists above. Mock ports can stay null.</p>
@@ -82,6 +107,125 @@
     </div>
   </section>
 </main>
+
+<main id="tab-recorder" hidden>
+  <nav>
+    <h2>Recorder</h2>
+    <p class="note">Audio in and MIDI in only. Essential guitar and vocal audio never passes through Roobotto.</p>
+    <p class="note">CLI twins: <code>roobotto record session</code>, <code>roobotto record validate</code>.</p>
+  </nav>
+  <section>
+    <div class="card">
+      <h3>Capture session</h3>
+      <div class="row">
+        <div><label for="rec-session">Session YAML</label><input type="text" id="rec-session" placeholder="local/sessions/take.yaml"></div>
+        <div><label for="rec-out">Output folder</label><input type="text" id="rec-out" placeholder="recordings/take-1"></div>
+      </div>
+      <div class="btnrow">
+        <button class="primary" type="button" id="rec-start">Start recording</button>
+        <button class="danger" type="button" id="rec-stop">Stop recording</button>
+        <span id="rec-status" class="note">Idle</span>
+      </div>
+      <div id="rec-overflow" class="banner-warn" hidden></div>
+      <div id="rec-levels" class="note" style="margin-top:8px;"></div>
+      <div id="rec-msg" class="note"></div>
+    </div>
+    <div class="card">
+      <h3>Manifest</h3>
+      <pre id="rec-manifest" class="pre">(none yet)</pre>
+    </div>
+    <div class="card">
+      <h3>Alignment validation</h3>
+      <div class="row">
+        <div><label for="val-take">Take folder</label><input type="text" id="val-take" placeholder="recordings/take-1"></div>
+        <div><label for="val-tol">Tolerance (ms)</label><input type="number" id="val-tol" value="1.0" step="0.1"></div>
+      </div>
+      <button class="primary" type="button" id="val-run">Validate alignment</button>
+      <pre id="val-result" class="pre">(not run)</pre>
+    </div>
+  </section>
+</main>
+
+<main id="tab-hud" hidden>
+  <nav>
+    <h2>Run &amp; HUD</h2>
+    <p class="note">Mock adapter only. Arming never persists across restarts (I-2).</p>
+    <p class="note">CLI twins: <code>roobotto run --dry-run</code>, <code>roobotto run --dry-run --replay &lt;take&gt;</code>.</p>
+  </nav>
+  <section>
+    <div class="card">
+      <h3>Status</h3>
+      <div class="row4">
+        <div class="stat"><div class="k">Song</div><div class="v" id="hud-song">—</div></div>
+        <div class="stat"><div class="k">Section / Visit</div><div class="v" id="hud-section">—</div></div>
+        <div class="stat"><div class="k">Bar / Beat</div><div class="v" id="hud-barbeat">—</div></div>
+        <div class="stat"><div class="k">Mode / Tempo</div><div class="v" id="hud-mode">—</div></div>
+      </div>
+      <p class="note" id="hud-flags" style="margin-top:8px;">Source: idle · Unarmed · Tracker authority: off</p>
+    </div>
+
+    <div class="card">
+      <h3>Run replay / walkthrough (mock only)</h3>
+      <div class="row">
+        <div><label for="hud-run-mode">Source</label>
+          <select id="hud-run-mode">
+            <option value="walkthrough">walkthrough</option>
+            <option value="trace">trace replay</option>
+            <option value="replay">take replay (follower)</option>
+          </select>
+        </div>
+        <div><label for="hud-milestone">Milestone</label><input type="number" id="hud-milestone" value="1" min="1" max="8"></div>
+      </div>
+      <label for="hud-arg">Song id / trace file / take folder (optional for walkthrough)</label>
+      <input type="text" id="hud-arg" placeholder="synthetic_anthem or recordings/synthetic/synthetic_anthem/nominal">
+      <button class="primary" type="button" id="hud-run">Run</button>
+      <span id="hud-hash" class="note"></span>
+    </div>
+
+    <div class="card">
+      <h3>Operator actions (ADR-011)</h3>
+      <p class="note">Every action enters through the same operator input-authority path as the CLI. Arming never persists.</p>
+      <div class="btnrow">
+        <button class="secondary" type="button" id="op-arm">Arm</button>
+        <button class="secondary" type="button" id="op-disarm">Disarm</button>
+        <button class="secondary" type="button" id="op-tracker">Re-enable tracker authority</button>
+        <select id="op-mode-val" style="width:auto;">
+          <option value="manual">manual</option>
+          <option value="assisted">assisted</option>
+          <option value="auto">auto</option>
+        </select>
+        <button class="secondary" type="button" id="op-mode">Set mode</button>
+      </div>
+      <div class="btnrow" style="margin-top:8px;">
+        <label class="inline"><input type="checkbox" id="op-preset-b"> I confirm the H4 is on preset B</label>
+        <button class="primary" type="button" id="op-resume" style="margin-top:0;">RESUME</button>
+      </div>
+      <div id="op-msg" class="note"></div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h3>Top hypotheses</h3>
+        <div id="hud-hyps" class="note">(none)</div>
+      </div>
+      <div class="card">
+        <h3>Next cue</h3>
+        <div id="hud-next" class="note">(none pending)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Refusals</h3>
+      <pre id="hud-refusals" class="pre">(none)</pre>
+    </div>
+
+    <div class="card">
+      <h3>Dry-run transcript</h3>
+      <pre id="hud-transcript" class="pre">(none)</pre>
+    </div>
+  </section>
+</main>
+
 <main id="tab-bench">
   <nav>
     <h2>Bench tests</h2>
@@ -130,11 +274,34 @@
     </form>
   </section>
 </main>
+
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
   let state = null, current = null;
+  const streams = {};
 
+  function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
+
+  function openSSE(key, url, onData) {
+    if (streams[key]) return;
+    const es = new EventSource(url);
+    es.onmessage = (ev) => { try { onData(JSON.parse(ev.data)); } catch (_) {} };
+    streams[key] = es;
+  }
+
+  // --- Tabs ---
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    const tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
+    ['bench', 'doctor', 'recorder', 'hud'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
+    if (tab === 'doctor') { loadDoctor(); openSSE('mon', '/api/monitor/events', renderMonitor); }
+    if (tab === 'recorder') { openSSE('rec', '/api/record/events', renderRecorder); }
+    if (tab === 'hud') { fetch('/api/hud/state').then(r => r.json()).then(renderHud); openSSE('hud', '/api/hud/events', renderHud); }
+  });
+
+  // --- Bench worksheet ---
   async function load() {
     const r = await fetch('/api/worksheet');
     state = await r.json();
@@ -142,8 +309,6 @@
     renderNav();
     if (!current) select(state.tests[0].id); else select(current);
   }
-  function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-  function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
 
   function renderNav() {
     const done = new Set(state.results.filter(x => x.outcome === 'pass').map(x => x.test_id));
@@ -221,14 +386,7 @@
     else { m.className = 'bad'; m.textContent = 'Not recorded:\n' + data.error; }
   };
 
-  // --- Doctor & devices tab ---
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
-    $('tab-bench').hidden = b.dataset.tab !== 'bench';
-    $('tab-doctor').hidden = b.dataset.tab !== 'doctor';
-    if (b.dataset.tab === 'doctor') loadDoctor();
-  });
-
+  // --- Doctor & devices + Live MIDI monitor ---
   async function loadDoctor() {
     const [d, v, t] = await Promise.all([
       fetch('/api/doctor').then(r => r.json()),
@@ -249,6 +407,101 @@
   $('copy-ports').onclick = async () => {
     try { await navigator.clipboard.writeText($('ports-template').textContent); $('copy-msg').textContent = 'Copied.'; }
     catch (e) { $('copy-msg').textContent = 'Select the text and copy it by hand.'; }
+  };
+
+  function renderMonitor(snap) {
+    $('mon-status').textContent = snap.running ? `Listening (${snap.ports.join(', ')}) · ${snap.count} msgs` : `Stopped · ${snap.count} msgs`;
+    const evs = snap.events || [];
+    if (evs.length) {
+      $('mon-log').textContent = evs.map(e => `[${e.path}] ${e.kind}` + (e.channel != null ? ` ch=${e.channel} d1=${e.data1}` + (e.data2 != null ? ` d2=${e.data2}` : '') : ` ${e.message}`)).join('\n');
+    }
+  }
+  $('mon-start').onclick = async () => {
+    const r = await fetch('/api/monitor/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    $('mon-status').textContent = r.ok ? `Listening (${d.ports.join(', ')})` : 'Error: ' + d.error;
+  };
+  $('mon-stop').onclick = async () => {
+    const r = await fetch('/api/monitor/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    renderMonitor(await r.json());
+  };
+
+  // --- Recorder tab ---
+  function renderRecorder(snap) {
+    $('rec-status').textContent = snap.recording ? `Recording -> ${snap.out_dir}` : 'Idle';
+    const ov = $('rec-overflow');
+    ov.hidden = !snap.overflow_blocks;
+    if (snap.overflow_blocks) ov.textContent = `Warning: ${snap.overflow_blocks} block(s) flagged overflow/underflow.`;
+    const peaks = snap.peaks || {};
+    const html = Object.entries(peaks).map(([dev, chs]) =>
+      `<div><strong>${esc(dev)}</strong>: ` + chs.map((p, i) => `ch${i} ${(p * 100).toFixed(0)}% <div class="meter"><span style="width:${Math.min(100, Math.round(p * 100))}%"></span></div>`).join('') + '</div>').join('');
+    $('rec-levels').innerHTML = html;
+    if (snap.manifest) $('rec-manifest').textContent = JSON.stringify(snap.manifest, null, 2);
+    if (snap.alignment) $('val-result').textContent = JSON.stringify(snap.alignment, null, 2);
+  }
+  $('rec-start').onclick = async () => {
+    const body = { session: $('rec-session').value.trim(), out: $('rec-out').value.trim() };
+    const r = await fetch('/api/record/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    $('rec-msg').textContent = r.ok ? 'Recording started.' : 'Error: ' + d.error;
+    if (r.ok) renderRecorder(d);
+  };
+  $('rec-stop').onclick = async () => {
+    const r = await fetch('/api/record/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    $('rec-msg').textContent = r.ok ? 'Recording stopped.' : 'Error: ' + d.error;
+    if (r.ok) { $('val-take').value = $('rec-out').value.trim(); renderRecorder(d); }
+  };
+  $('val-run').onclick = async () => {
+    const body = { take: $('val-take').value.trim(), tolerance_ms: Number($('val-tol').value || 1.0) };
+    const r = await fetch('/api/record/validate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    $('val-result').textContent = JSON.stringify(d, null, 2);
+  };
+
+  // --- Run & HUD tab ---
+  function renderHud(snap) {
+    $('hud-song').textContent = snap.song || '—';
+    $('hud-section').textContent = snap.section ? `${snap.section} #${snap.visit ?? 1}` : '—';
+    $('hud-barbeat').textContent = snap.bar != null ? `${snap.bar} / ${snap.beat ?? '—'}` : '—';
+    $('hud-mode').textContent = `${snap.stopped ? 'STOPPED' : snap.mode}${snap.tempo_bpm ? ' · ' + snap.tempo_bpm + ' bpm' : ''}`;
+    $('hud-flags').textContent = `Source: ${snap.source} · ${snap.armed ? 'ARMED (in-memory only)' : 'Unarmed'} · Tracker authority: ${snap.tracker_authority ? 'on' : 'off'} · Preset B confirmed: ${snap.preset_b_confirmed ? 'yes' : 'no'} · Sends (mock): ${snap.sends}`;
+    $('hud-hash').textContent = snap.decision_hash ? `decision hash: ${snap.decision_hash}` : '';
+    const hyps = snap.hypotheses || [];
+    $('hud-hyps').innerHTML = hyps.length ? `<table><tr><th>Section</th><th>Visit</th><th>Bar</th><th>p</th></tr>${hyps.map(h => `<tr><td>${esc(h.section)}</td><td>${h.visit}</td><td>${h.bar}</td><td>${Number(h.p).toFixed(3)}</td></tr>`).join('')}</table>` : '(none)';
+    $('hud-next').innerHTML = snap.next_cue ? `<code>${esc(snap.next_cue.cue_id)}</code> (${esc(snap.next_cue.class)}, ${esc(snap.next_cue.lifecycle)})` : '(none pending)';
+    const refs = snap.refusals || [];
+    $('hud-refusals').textContent = refs.length ? refs.map(x => `${x.intent || '*'} — ${x.reason}`).join('\n') : '(none)';
+    const tr = snap.transcript || [];
+    $('hud-transcript').textContent = tr.length ? tr.join('\n') : '(none)';
+  }
+  $('hud-run').onclick = async () => {
+    const mode = $('hud-run-mode').value;
+    const arg = $('hud-arg').value.trim();
+    const body = { mode, milestone: Number($('hud-milestone').value || 1) };
+    if (mode === 'walkthrough' && arg) body.song = arg;
+    if (mode === 'trace') body.trace = arg;
+    if (mode === 'replay') body.take = arg;
+    const r = await fetch('/api/hud/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (r.ok) renderHud(d); else $('op-msg').textContent = 'Error: ' + d.error;
+  };
+  async function sendOp(action, value) {
+    const body = { action };
+    if (value !== undefined) body.value = value;
+    const r = await fetch('/api/hud/operator', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (r.ok) { $('op-msg').textContent = `Sent operator action: ${action}`; renderHud(d); }
+    else $('op-msg').textContent = 'Error: ' + d.error;
+  }
+  $('op-arm').onclick = () => sendOp('arm');
+  $('op-disarm').onclick = () => sendOp('disarm');
+  $('op-tracker').onclick = () => sendOp('enable_tracker');
+  $('op-mode').onclick = () => sendOp('set_mode', $('op-mode-val').value);
+  $('op-resume').onclick = async () => {
+    if (!$('op-preset-b').checked) { $('op-msg').textContent = 'Confirm the H4 is on preset B first.'; return; }
+    await sendOp('confirm_preset_b');
+    await sendOp('resume');
   };
 
   load();

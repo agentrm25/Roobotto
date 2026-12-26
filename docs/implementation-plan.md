@@ -773,7 +773,7 @@ Real output requires explicit configuration *and* arming, not just leaving off `
 - `roobotto benchmark <protocol.yaml>` (methods x feed subsets x fault injections over the corpus; CSV, Markdown report, SVG plots; T-13)
 - `roobotto measure-latency` (`bench_verified` commands only, I-13/I-15 checked, explicit `--arm` or `--mock`; T-06)
 - `roobotto run --dry-run [--replay <take> --milestone N --log <jsonl>]` (walkthrough, trace replay, or the follower driving the engine on a take; mock adapter only, T-14)
-- `roobotto ui` (the local web workbench, ADR-018; every screen calls the same functions as the commands above)
+- `roobotto ui` (the local web workbench, ADR-018: Bench worksheet, Doctor & devices + Live MIDI monitor, Recorder, Run & HUD; every screen calls the same functions as the commands above)
 - `roobotto bench list | show | record` (the CLI twin of the workbench's bench-worksheet screen)
 
 ### Dependencies
